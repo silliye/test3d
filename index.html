@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+    <title>Pelican Bay Pier — 3D 鹈鹕骑自行车互动体验</title>
+    <meta name="description" content="高细节 3D 鹈鹕骑自行车海岸栈桥互动 WebGL 体验：反向运动学踩踏、自定义 GLSL 海浪、接飞鱼彩蛋与程序化音效。" />
+    <meta property="og:title" content="Pelican Bay Pier — 3D 鹈鹕骑自行车" />
+    <meta property="og:description" content="在黄金日落海滨栈桥上操控一只优雅的 3D 鹈鹕骑复古自行车、响铃、振翅、接飞鱼！" />
+    <meta property="og:image" content="./textures/og-preview.jpg" />
+    <meta property="og:type" content="website" />
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%23165c6b'/%3E%3Ctext x='32' y='44' font-size='34' text-anchor='middle'%3E%F0%9F%A6%A9%3C/text%3E%3C/svg%3E" />
+  </head>
+  <body>
+    <div id="app">
+      <canvas id="webgl-canvas"></canvas>
+
+      <!-- Loading Curtain -->
+      <div id="loading-overlay" class="loading-overlay">
+        <div class="loading-card">
+          <div class="loading-badge">PELICAN BAY PIER · WEBGL2</div>
+          <h1 class="loading-title">鹈鹕海滨骑行 3D</h1>
+          <p class="loading-sub">正在编织海浪着色器、校准双足 IK 脚踏与复古车铃…</p>
+          <div class="loading-bar"><div class="loading-fill" id="loading-fill"></div></div>
+        </div>
+      </div>
+
+      <!-- Top Header & Telemetry -->
+      <header class="hud-top">
+        <div class="brand-pill">
+          <span class="brand-dot"></span>
+          <div>
+            <div class="brand-title">PELICAN BAY PIER</div>
+            <div class="brand-sub">3D Coastal Cruiser · IK + GLSL + WebAudio</div>
+          </div>
+        </div>
+
+        <div class="telemetry-strip">
+          <div class="metric-card">
+            <span class="metric-label">SPEED</span>
+            <span class="metric-val" id="hud-speed">18</span>
+            <span class="metric-unit">km/h</span>
+          </div>
+          <div class="metric-card">
+            <span class="metric-label">CADENCE</span>
+            <span class="metric-val" id="hud-rpm">68</span>
+            <span class="metric-unit">RPM</span>
+          </div>
+          <div class="metric-card accent">
+            <span class="metric-label">FISH CAUGHT</span>
+            <span class="metric-val" id="hud-fish">0</span>
+            <span class="metric-unit">🐟</span>
+          </div>
+        </div>
+      </header>
+
+      <!-- Toast Notification -->
+      <div id="toast" class="toast" aria-live="polite"></div>
+
+      <!-- Right Floating Control Drawer -->
+      <aside class="hud-controls" id="hud-controls">
+        <div class="control-group">
+          <div class="group-title">光影时刻 / MOOD</div>
+          <div class="btn-row" id="mood-buttons">
+            <button class="chip-btn active" data-mood="sunset">🌅 黄金日落</button>
+            <button class="chip-btn" data-mood="noon">☀️ 晴朗正午</button>
+            <button class="chip-btn" data-mood="twilight">🌙 霓虹暮色</button>
+          </div>
+        </div>
+
+        <div class="control-group">
+          <div class="group-title">镜头导演 / CAMERA</div>
+          <div class="btn-grid" id="camera-buttons">
+            <button class="chip-btn active" data-cam="side">经典侧拍</button>
+            <button class="chip-btn" data-cam="chase">动态追尾</button>
+            <button class="chip-btn" data-cam="orbit">自由环绕</button>
+            <button class="chip-btn" data-cam="pov">鹈鹕视角</button>
+            <button class="chip-btn" data-cam="cinematic">电影巡航</button>
+          </div>
+        </div>
+
+        <div class="control-group">
+          <div class="group-title">互动动作 / ACTIONS</div>
+          <div class="btn-grid">
+            <button class="action-btn" id="btn-bell">🔔 响车铃 <kbd>Space</kbd></button>
+            <button class="action-btn" id="btn-flap">🪽 振翅鸣叫 <kbd>F</kbd></button>
+            <button class="action-btn" id="btn-jump">⬆️ 腾空跳跃 <kbd>Shift</kbd></button>
+            <button class="action-btn" id="btn-fish">🐟 抛条飞鱼 <kbd>G</kbd></button>
+          </div>
+        </div>
+
+        <div class="control-group utility-row">
+          <button class="util-btn" id="btn-audio">🔇 开启音效</button>
+          <button class="util-btn" id="btn-photo">📸 拍高清照</button>
+          <button class="util-btn" id="btn-auto" data-active="true">🤖 自动巡航: 开</button>
+        </div>
+      </aside>
+
+      <!-- Bottom Keyboard Hint Bar -->
+      <footer class="hud-footer">
+        <div class="keys-hint">
+          <span><kbd>W</kbd>/<kbd>S</kbd> 加速/刹车</span>
+          <span><kbd>A</kbd>/<kbd>D</kbd> 转向压弯</span>
+          <span><kbd>Space</kbd> 响铃</span>
+          <span><kbd>F</kbd> 振翅</span>
+          <span><kbd>Shift</kbd> 跳跃</span>
+          <span>鼠标拖拽可自由旋转（自由视角）</span>
+        </div>
+      </footer>
+    </div>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
